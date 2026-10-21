@@ -1,142 +1,79 @@
 # Who is Speaking or Who is Depressed? A Controlled Study of Speaker Leakage in Speech-Based Depression Detection
 
-This repository provides research code for the experimental pipeline used in the paper:
+Research code for the Interspeech 2026 paper
+[arXiv:2604.14354](https://arxiv.org/abs/2604.14354).
 
-**"Who is Speaking or Who is Depressed? A Controlled Study of Speaker Leakage in Speech-Based Depression Detection."**
+The study asks whether speech-based depression detection models learn
+depression-related acoustic cues or rely on speaker identity. It uses a
+size-matched, speaker-overlap-controlled split of DAIC-WOZ:
 
-The project studies whether speech-based depression detection models learn depression-related acoustic cues or instead rely on speaker identity information. We use a size-matched speaker-overlap controlled split on the DAIC-WOZ dataset to compare two settings:
+- **Training Set A (speaker-independent):** no speaker overlap between training and test.
+- **Training Set B (speaker-overlapped):** the training set contains other recordings of the test speakers. Training size and the test set are the same as in A.
 
-- **Training Set A / Speaker-Independent Setting:** no speaker overlap between training and test sets.
-- **Training Set B / Speaker-Overlapped Setting:** partial speaker overlap between training and test sets while keeping the training size and test set fixed.
+Domain-adversarial (DANN) variants are included as a stress test for removing
+speaker information. The paper does not claim that DANN solves speaker leakage;
+the results show that speaker identity is hard to suppress and that strict
+speaker-independent evaluation is needed for clinical assessment.
 
-The repository includes code for generating the controlled data splits, training baseline and DANN-enhanced models, and evaluating both depression classification performance and speaker-identification accuracy.
+## Repository layout
 
-Domain-Adversarial Neural Network (DANN) models are included as an adversarial stress test for reducing speaker-identity information. The paper does not claim that DANN fully solves speaker leakage; instead, the results show that speaker identity remains difficult to suppress and that strict speaker-independent evaluation is necessary for reliable clinical assessment.
+Each experiment has one script for Training Set A (`_A`) and one for Training Set B (`_B`).
 
-## Dataset Access
+| Folder | Contents |
+|---|---|
+| `data_split/` | `experiment_generator.py` builds the size-matched A and B splits |
+| `wav2vec_linear/` | Wav2Vec 2.0 models: linear probe (`C_run_linear_probing`), DANN on the frozen encoder (`run_dann_*_v2`), full fine-tuning (`replicate_huang_scenario_*_v2`), and DANN with fine-tuning (`run_dann_finetune`) |
+| `wav2vec_sls/` | Wav2Vec 2.0 with learned layer weighting (SLS) plus DANN, frozen (`Huang_SLS_DANN`) and fine-tuned (`huang_sls_dann_finetune`) |
+| `xlsr_egemaps/` | XLS-R embeddings concatenated with eGeMAPS plus DANN, frozen (`XLSR_eGeMaps_DANN`) and fine-tuned (`xlsr_egemaps_dann_finetune`); `legacy/` holds an earlier frozen version |
+| `probes/` | `final_unify_probe.py` measures how much speaker identity the learned representations retain |
 
-This repository does **not** redistribute the DAIC-WOZ dataset, audio files, transcripts, or restricted metadata. Users must obtain DAIC-WOZ through the official data-access procedure and update local paths before running the scripts.
+## Dataset access
 
-Because the code depends on local dataset organization, computing environment, random seed, and preprocessing details, exact numerical results may vary slightly across environments.
+This repository does **not** redistribute DAIC-WOZ audio, transcripts, labels,
+or other restricted data. Obtain DAIC-WOZ through the official data-access
+procedure and update the local paths in the scripts before running them.
 
-## Repository Structure
+Results depend on dataset organization, computing environment, random seed,
+and preprocessing, so numbers may vary slightly across environments.
 
-### 1. Data Preparation
+## Quick start
 
-- `experiment_generator.py`  
-  Generates the size-matched controlled data splits used in the experiments, including the speaker-independent setting and the speaker-overlapped setting.
-
-### 2. Wav2Vec Linear-Probing Baselines
-
-- `C_run_linear_probing_A.py`  
-  Extracts Wav2Vec2-based features and trains a linear classifier under the speaker-independent setting.
-
-- `C_run_linear_probing_B.py`  
-  Runs the corresponding linear-probing experiment under the speaker-overlapped setting.
-
-### 3. DANN-Enhanced Models
-
-- `run_dann_A_v2.py`  
-  Applies the DANN-enhanced model under the speaker-independent setting.
-
-- `run_dann_B_v2.py`  
-  Applies the DANN-enhanced model under the speaker-overlapped setting.
-
-### 4. Full Fine-Tuning Baselines
-
-- `replicate_huang_scenario_A_v2.py`  
-  Runs a full fine-tuning baseline under the speaker-independent setting.
-
-- `replicate_huang_scenario_B_v2.py`  
-  Runs a full fine-tuning baseline under the speaker-overlapped setting.
-
-### 5. Speaker-Identity Evaluation
-
-- `final_unify_probe.py`  
-  Evaluates speaker-identification accuracy across feature spaces to quantify the extent to which speaker identity is retained.
-
-## Quick Start
-
-### 1. Install Dependencies
-
-The main dependencies include:
+Run all commands from the repository root. Scripts read the splits from
+`./experiment_sisman_scientific/` and write results to `./output_*` folders.
 
 ```bash
-pip install torch torchaudio transformers scikit-learn pandas numpy tqdm
+pip install -r requirements.txt
+
+# 1. Build the splits
+python data_split/experiment_generator.py
+
+# 2. Train and evaluate, e.g. the frozen Wav2Vec 2.0 + DANN model
+python wav2vec_linear/run_dann_A_v2.py
+python wav2vec_linear/run_dann_B_v2.py
+
+# 3. Speaker identification probe
+python probes/final_unify_probe.py
 ```
 
-Additional packages may be required depending on the specific experiment and feature-extraction setting.
-
-### 2. Prepare the Dataset
-
-Obtain DAIC-WOZ through the official access procedure. After downloading and preprocessing the dataset, update the local dataset paths in the scripts.
-
-For example, replace local paths such as:
-
-```python
-AUDIO_ROOT = "/path/to/your/daic_woz_audio"
-```
-
-with the correct path on your machine.
-
-### 3. Generate Data Splits
-
-```bash
-python experiment_generator.py
-```
-
-### 4. Run Baseline Experiments
-
-Speaker-independent setting:
-
-```bash
-python C_run_linear_probing_A.py
-```
-
-Speaker-overlapped setting:
-
-```bash
-python C_run_linear_probing_B.py
-```
-
-### 5. Run DANN Experiments
-
-Speaker-independent setting:
-
-```bash
-python run_dann_A_v2.py
-```
-
-Speaker-overlapped setting:
-
-```bash
-python run_dann_B_v2.py
-```
-
-### 6. Evaluate Speaker Identity Leakage
-
-```bash
-python final_unify_probe.py
-```
+The scripts use the Hugging Face `evaluation_strategy` argument, so
+`transformers` must be older than 4.51 (see `requirements.txt`).
 
 ## Notes
 
-This repository is provided as research code to support transparency and reproducibility. It is not intended as a polished software package or clinical deployment system.
-
-Please make sure that no restricted DAIC-WOZ data are committed to this repository. Only code and non-restricted configuration files should be shared publicly.
+This is research code released for transparency and reproducibility. It is not
+a software package or a clinical tool. Do not commit any DAIC-WOZ material to
+this repository; `.gitignore` blocks CSV, audio, and model files.
 
 ## Citation
 
-If you use this code, please cite the corresponding paper:
-
 ```bibtex
 @misc{yeh2026speakingdepressedcontrolledstudy,
-      title={Who is Speaking or Who is Depressed? A Controlled Study of Speaker Leakage in Speech-Based Depression Detection}, 
+      title={Who is Speaking or Who is Depressed? A Controlled Study of Speaker Leakage in Speech-Based Depression Detection},
       author={Hsiang-Chen Yeh and Luqi Sun and Aurosweta Mahapatra and Shreeram Suresh Chandra and Emily Mower Provost and Berrak Sisman},
       year={2026},
       eprint={2604.14354},
       archivePrefix={arXiv},
       primaryClass={eess.AS},
-      url={https://arxiv.org/abs/2604.14354}, 
+      url={https://arxiv.org/abs/2604.14354},
 }
 ```

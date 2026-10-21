@@ -1,0 +1,14 @@
+torch>=1.13
+torchaudio>=0.13
+# The scripts pass `evaluation_strategy`, which transformers removed in 4.51.
+transformers>=4.30,<4.51
+datasets
+scikit-learn
+pandas
+numpy
+tqdm
+opensmile
+librosa
+matplotlib
+seaborn
+packaging

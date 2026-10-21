@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+
+# Restricted DAIC-WOZ material and derived splits must never be committed
+experiment_sisman_scientific/
+*.wav
+*.csv
+
+# Training outputs
+output_*/
+*.pth
+*.bin
+*.safetensors
+*.png
