@@ -1,7 +1,8 @@
 # Who is Speaking or Who is Depressed? A Controlled Study of Speaker Leakage in Speech-Based Depression Detection
 
-Research code for the Interspeech 2026 paper
-[arXiv:2604.14354](https://arxiv.org/abs/2604.14354).
+Research code for the Interspeech 2026 paper, pp. 2693–2698
+([DOI](https://doi.org/10.21437/Interspeech.2026-1394),
+[arXiv:2604.14354](https://arxiv.org/abs/2604.14354)).
 
 The study asks whether speech-based depression detection models learn
 depression-related acoustic cues or rely on speaker identity. It uses a
